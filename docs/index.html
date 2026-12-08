@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' blob: data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Word 关键词高亮</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span class="brand-name">Word 关键词高亮</span>
+  </div>
+  <div class="privacy" title="使用 JavaScript 在本机处理，不联网上传任何内容">🔒 文档只在你的浏览器里处理，不会上传</div>
+  <button class="link-btn" id="btnHelp" type="button">使用说明</button>
+</header>
+
+<!-- 工具栏：文档 / 处理 / 关键词 -->
+<section class="ribbon" aria-label="工具栏">
+  <div class="rgroup">
+    <div class="rbtns">
+      <button class="rbtn" id="btnOpenFiles" type="button"><span class="ico">📄</span><span>打开文件</span></button>
+      <button class="rbtn" id="btnOpenFolder" type="button"><span class="ico">📁</span><span>打开文件夹</span></button>
+      <button class="rbtn" id="btnClear" type="button"><span class="ico">🗑</span><span>清空列表</span></button>
+    </div>
+    <div class="rlabel">文档</div>
+  </div>
+  <div class="rgroup">
+    <div class="rbtns">
+      <button class="rbtn primary" id="btnRun" type="button"><span class="ico">▶</span><span>开始高亮</span></button>
+      <button class="rbtn" id="btnDownload" type="button" disabled><span class="ico">⬇</span><span>下载结果</span></button>
+      <label class="rcheck"><input type="checkbox" id="chkCase"> 区分大小写</label>
+    </div>
+    <div class="rlabel">处理</div>
+  </div>
+  <div class="rgroup">
+    <div class="rbtns">
+      <button class="rbtn" id="btnImport" type="button"><span class="ico">📥</span><span>导入</span></button>
+      <button class="rbtn" id="btnExport" type="button"><span class="ico">📤</span><span>导出</span></button>
+      <button class="rbtn" id="btnTogglePanel" type="button" aria-expanded="true"><span class="ico" id="toggleIco">▴</span><span id="toggleText">收起关键词</span></button>
+    </div>
+    <div class="rlabel">关键词</div>
+  </div>
+  <div class="rgroup grow">
+    <div class="status-box">
+      <div id="statusText" class="status-text">请先打开 Word 文档（.docx），并在下方输入关键词。</div>
+      <div class="progress"><div id="progressBar" class="progress-bar"></div></div>
+    </div>
+    <div class="rlabel">状态</div>
+  </div>
+</section>
+
+<!-- 关键词面板 -->
+<section class="kwpanel" id="kwPanel" aria-label="关键词设置">
+  <div class="kwtabs" role="tablist">
+    <button class="kwtab" role="tab" data-tab="special" type="button">① 特殊关键词 <small>全词匹配</small></button>
+    <button class="kwtab active" role="tab" data-tab="highlight" type="button">② 高亮关键词 <small>包含匹配</small></button>
+    <button class="kwtab" role="tab" data-tab="exclude" type="button">③ 排除关键词 <small>不标记</small></button>
+    <div class="kwtab-spacer"></div>
+    <span class="kwhint" id="kwHint"></span>
+    <button class="small-btn" id="btnAddGroup" type="button">＋ 添加颜色分组</button>
+  </div>
+  <div class="kwbody">
+    <div class="groups" id="groupsSpecial" data-kind="special" hidden></div>
+    <div class="groups" id="groupsHighlight" data-kind="highlight"></div>
+    <div class="exclude-wrap" id="excludeWrap" hidden>
+      <textarea id="excludeText" spellcheck="false" placeholder="一行一个。出现在这些词里面的关键词不会被高亮。&#10;例如：高亮“属”，但不想标“属性”里的“属”，就在这里写：属性"></textarea>
+      <div class="exclude-side"><span id="excludeCount">0 个</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 文件列表 + 预览 -->
+<main class="workspace">
+  <aside class="files" aria-label="文件列表">
+    <div class="files-head"><span>文件</span><span id="fileCount" class="muted">0 个</span></div>
+    <ul id="fileList" class="file-list"></ul>
+    <div id="dropHint" class="drop-hint">把 .docx 文件或文件夹<br>拖到这里</div>
+  </aside>
+  <section class="preview" aria-label="文档预览">
+    <div class="preview-head">
+      <div class="preview-title" id="previewTitle">预览</div>
+      <div class="legend" id="legend"></div>
+      <div class="seg" role="group" aria-label="预览内容">
+        <button type="button" class="seg-btn active" data-view="result">高亮后</button>
+        <button type="button" class="seg-btn" data-view="original">原文</button>
+      </div>
+      <div class="seg" role="group" aria-label="预览方式">
+        <button type="button" class="seg-btn active" data-mode="layout">排版预览</button>
+        <button type="button" class="seg-btn" data-mode="quick">快速预览</button>
+      </div>
+    </div>
+    <div class="preview-body" id="previewBody">
+      <div class="empty" id="previewEmpty">
+        <div class="empty-title">在这里预览文档</div>
+        <div>1. 点上方“打开文件”或“打开文件夹”（也可以把文件拖进来）</div>
+        <div>2. 在关键词面板里输入关键词，为每个分组选颜色</div>
+        <div>3. 点“开始高亮”，确认预览没问题后“下载结果”</div>
+      </div>
+      <div id="previewDoc" class="preview-doc"></div>
+    </div>
+  </section>
+</main>
+
+<!-- 隐藏的文件选择框 -->
+<input type="file" id="inputFiles" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden>
+<input type="file" id="inputFolder" webkitdirectory directory multiple hidden>
+<input type="file" id="inputImport" accept=".json,.txt,application/json,text/plain" hidden>
+
+<!-- Word 风格的突出显示颜色面板 -->
+<div class="palette" id="palette" role="dialog" aria-label="突出显示颜色" hidden>
+  <div class="palette-title">突出显示颜色</div>
+  <div class="palette-grid" id="paletteGrid"></div>
+</div>
+
+<!-- 使用说明 -->
+<div class="modal" id="helpModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">使用说明</h2>
+    <ol>
+      <li><b>打开文档：</b>“打开文件”可多选；“打开文件夹”会批量读取其中所有 .docx（包括子文件夹）。也可以直接拖进左侧列表。</li>
+      <li><b>① 特殊关键词：</b>全词匹配，英文只在独立成词时高亮（host 不会匹配 hosts）。</li>
+      <li><b>② 高亮关键词：</b>包含匹配，中文直接匹配，英文单词可匹配到单词的一部分。</li>
+      <li><b>颜色分组：</b>点“＋ 添加颜色分组”，用左上角的颜色按钮选 Word 的突出显示颜色。不同分组用不同颜色。关键词重叠时，长的词优先；一样长时特殊关键词优先、排在前面的分组优先。</li>
+      <li><b>③ 排除关键词：</b>出现在这些词里面的关键词不高亮。</li>
+      <li><b>只加颜色：</b>修订、批注范围、书签、域代码、图片等全部原样保留；修订中插入的文字也会高亮，已删除的文字不参与匹配。</li>
+      <li><b>导入 / 导出：</b>导出的 JSON 与桌面版“关键词配置/关键词设置.json”通用；也可以导入 txt（一行一个）到当前分组。</li>
+      <li><b>下载：</b>单个文件直接下载“原文件名高亮.docx”；多个文件打包成 zip，保留文件夹结构。</li>
+      <li><b>隐私：</b>所有处理都在本机浏览器完成，文档不会上传。关键词会保存在本浏览器里，下次打开自动读取。</li>
+    </ol>
+    <div class="modal-actions"><button class="rbtn primary" id="btnHelpClose" type="button">我知道了</button></div>
+  </div>
+</div>
+
+<script src="vendor/jszip.min.js"></script>
+<script src="vendor/docx-preview.js"></script>
+<script src="js/core.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
