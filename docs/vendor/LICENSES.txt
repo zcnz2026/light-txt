@@ -1,0 +1,7 @@
+本目录中的第三方库（随网页一起发布，不从外部 CDN 加载）：
+
+jszip.min.js       JSZip 3.10.2        许可：MIT 或 GPL-3.0-or-later（本项目按 MIT 使用）
+                   https://github.com/Stuk/jszip
+docx-preview.js    docx-preview 0.4.1  许可：Apache-2.0
+                   https://github.com/VolodymyrBaydalka/docxjs
+                   修改：在 "highlight" 分支中把 Word 突出显示颜色名换成 Word 实际颜色（文件内注释“[Word高亮工具 补丁]”处）。

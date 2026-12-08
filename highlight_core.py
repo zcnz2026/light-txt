@@ -31,20 +31,22 @@ TXT_EXCLUDE = "排除关键词.txt"
 
 # (配置里保存的键, 界面显示名, Word 高亮枚举, 界面色块颜色)
 COLOR_OPTIONS = [
+    # 与 Word "突出显示"菜单相同的 15 种颜色，按菜单 3 行 × 5 列的顺序（与网页版一致）
     ("YELLOW",       "黄色",     WD_COLOR_INDEX.YELLOW,       "#FFFF00"),
-    ("BRIGHT_GREEN", "亮绿色",   WD_COLOR_INDEX.BRIGHT_GREEN, "#00FF00"),
-    ("TURQUOISE",    "青色",     WD_COLOR_INDEX.TURQUOISE,    "#00FFFF"),
-    ("PINK",         "粉色",     WD_COLOR_INDEX.PINK,         "#FF00FF"),
-    ("GRAY_25",      "浅灰色",   WD_COLOR_INDEX.GRAY_25,      "#C0C0C0"),
-    ("RED",          "红色",     WD_COLOR_INDEX.RED,          "#FF0000"),
+    ("BRIGHT_GREEN", "鲜绿",     WD_COLOR_INDEX.BRIGHT_GREEN, "#00FF00"),
+    ("TURQUOISE",    "青绿",     WD_COLOR_INDEX.TURQUOISE,    "#00FFFF"),
+    ("PINK",         "粉红",     WD_COLOR_INDEX.PINK,         "#FF00FF"),
     ("BLUE",         "蓝色",     WD_COLOR_INDEX.BLUE,         "#0000FF"),
+    ("RED",          "红色",     WD_COLOR_INDEX.RED,          "#FF0000"),
+    ("DARK_BLUE",    "深蓝",     WD_COLOR_INDEX.DARK_BLUE,    "#000080"),
+    ("TEAL",         "青色",     WD_COLOR_INDEX.TEAL,         "#008080"),
     ("GREEN",        "绿色",     WD_COLOR_INDEX.GREEN,        "#008000"),
-    ("TEAL",         "青绿色",   WD_COLOR_INDEX.TEAL,         "#008080"),
-    ("VIOLET",       "紫色",     WD_COLOR_INDEX.VIOLET,       "#800080"),
-    ("DARK_YELLOW",  "深黄色",   WD_COLOR_INDEX.DARK_YELLOW,  "#808000"),
-    ("DARK_RED",     "深红色",   WD_COLOR_INDEX.DARK_RED,     "#800000"),
-    ("DARK_BLUE",    "深蓝色",   WD_COLOR_INDEX.DARK_BLUE,    "#000080"),
-    ("GRAY_50",      "深灰色",   WD_COLOR_INDEX.GRAY_50,      "#808080"),
+    ("VIOLET",       "紫罗兰",   WD_COLOR_INDEX.VIOLET,       "#800080"),
+    ("DARK_RED",     "深红",     WD_COLOR_INDEX.DARK_RED,     "#800000"),
+    ("DARK_YELLOW",  "深黄",     WD_COLOR_INDEX.DARK_YELLOW,  "#808000"),
+    ("GRAY_50",      "灰色-50%", WD_COLOR_INDEX.GRAY_50,      "#808080"),
+    ("GRAY_25",      "灰色-25%", WD_COLOR_INDEX.GRAY_25,      "#C0C0C0"),
+    ("BLACK",        "黑色",     WD_COLOR_INDEX.BLACK,        "#000000"),
 ]
 COLOR_BY_KEY = {k: (label, wd, hx) for k, label, wd, hx in COLOR_OPTIONS}
 KEY_BY_LABEL = {label: k for k, label, _, _ in COLOR_OPTIONS}
@@ -438,9 +440,12 @@ def highlight_paragraph(paragraph, matcher):
 def _iter_table_paragraphs(table, seen):
     for row in table.rows:
         for cell in row.cells:
-            if id(cell._tc) in seen:  # 合并单元格会重复出现
+            # 合并单元格会重复出现，只处理一次。
+            # 注意：必须保存元素本身而不是 id()——临时对象释放后 id 会被复用，导致漏处理单元格。
+            tc = cell._tc
+            if tc in seen:
                 continue
-            seen.add(id(cell._tc))
+            seen.add(tc)
             yield from cell.paragraphs
             for inner in cell.tables:
                 yield from _iter_table_paragraphs(inner, seen)
