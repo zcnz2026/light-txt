@@ -22,6 +22,8 @@ highlight_script.log
 
 # Local keywords configuration files (these are auto-created at startup)
 关键词配置/*.txt
+关键词配置/*.json
+关键词配置/*.tmp
 排除关键词.txt
 特殊关键词.txt
 高亮关键词.txt
