@@ -27,3 +27,7 @@ highlight_script.log
 排除关键词.txt
 特殊关键词.txt
 高亮关键词.txt
+
+# Office / WPS / LibreOffice ��ʱ���ļ�
+.~*
+~$*
