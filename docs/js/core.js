@@ -4,7 +4,7 @@
  *   - 特殊关键词：全词匹配；高亮关键词：包含匹配；排除关键词：落在其内部的匹配不高亮
  *   - 重叠时：较长的匹配优先；一样长时特殊关键词优先、排在前面的分组优先
  *   - 只加高亮颜色：修订（插入/删除/格式修订）、书签、域代码、图片、分页标记等原样保留；
- *     修订插入的文字也会高亮，已删除的文字不参与匹配
+ *     修订插入和删除的文字均可高亮，每段删除记录单独匹配
  * 关键词设置的 JSON 格式与桌面版 关键词配置/关键词设置.json 通用。
  *
  * 浏览器中挂到 window.HighlightCore；Node 中 module.exports（用于自动化测试）。
@@ -192,7 +192,7 @@
   function itemLength(el) {
     if (el.namespaceURI !== W) return 0;
     switch (el.localName) {
-      case "t": return (el.textContent || "").length;
+      case "delText": case "t": return (el.textContent || "").length;
       case "tab": case "ptab": case "cr": case "noBreakHyphen": return 1;
       case "br": {
         var type = el.getAttributeNS(W, "type") || el.getAttribute("w:type");
@@ -203,7 +203,7 @@
   }
   function itemText(el) {
     switch (el.localName) {
-      case "t": return el.textContent || "";
+      case "delText": case "t": return el.textContent || "";
       case "tab": case "ptab": return "\t";
       case "cr": return "\n";
       case "noBreakHyphen": return "-";
@@ -218,21 +218,24 @@
     return s;
   }
 
-  /** 段落里可见的 w:r：包括修订插入、超链接、域结果；不包括已删除文字和文本框内的其他段落。 */
-  function visibleRuns(p) {
-    var all = p.getElementsByTagNameNS(W, "r"), out = [];
+  /** 正文与插入共用一组，每个删除修订单独匹配，避免新旧文字拼接。 */
+  function runGroups(p) {
+    var all = p.getElementsByTagNameNS(W, "r"), groups = new Map();
     for (var i = 0; i < all.length; i++) {
-      var r = all[i], node = r.parentNode, ok = true;
+      var r = all[i], node = r.parentNode, group = p;
       while (node && node !== p) {
         if (node.nodeType === 1 && node.namespaceURI === W &&
-            (node.localName === "del" || node.localName === "moveFrom" || node.localName === "p" || node.localName === "r")) {
-          ok = false; break;
+            (node.localName === "moveFrom" || node.localName === "p" || node.localName === "r")) {
+          break;
         }
+        if (isW(node, "del")) group = node;
         node = node.parentNode;
       }
-      if (ok && node === p) out.push(r);
+      if (node !== p) continue;
+      if (!groups.has(group)) groups.set(group, []);
+      groups.get(group).push(r);
     }
-    return out;
+    return groups;
   }
 
   // rPr 子元素中排在 w:highlight 之后的元素（ECMA-376 的顺序），新高亮插在它们前面
@@ -285,7 +288,7 @@
     items.forEach(function (it) {
       var el = it[0], len = it[1];
       if (len === 0) { newRuns[segAt(pos)].appendChild(el.cloneNode(true)); return; }
-      if (isW(el, "t")) {
+      if (isW(el, "t") || isW(el, "delText")) {
         var text = el.textContent || "", k = segAt(pos);
         while (text.length) {
           var take = Math.min(text.length, segs[k][1] - pos);
@@ -311,9 +314,7 @@
     return count;
   }
 
-  function highlightParagraph(doc, prefix, p, matcher, counter) {
-    var runs = visibleRuns(p);
-    if (!runs.length) return 0;
+  function highlightRuns(doc, prefix, runs, matcher, counter) {
     var texts = runs.map(runText);
     var colors = matcher.charColors(texts.join(""));
     if (!colors) return 0;
@@ -344,7 +345,11 @@
     if (!body) throw new Error("文档中没有正文（w:body）。");
     var paragraphs = Array.prototype.slice.call(body.getElementsByTagNameNS(W, "p"));
     var count = 0, counter = {};
-    paragraphs.forEach(function (p) { count += highlightParagraph(doc, prefix, p, matcher, counter); });
+    paragraphs.forEach(function (p) {
+      runGroups(p).forEach(function (runs) {
+        count += highlightRuns(doc, prefix, runs, matcher, counter);
+      });
+    });
     if (!count) return { xml: null, count: 0, byColor: counter };
     var out = new env.XMLSerializer().serializeToString(doc);
     if (!/^<\?xml/.test(out)) {

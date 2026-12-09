@@ -536,7 +536,7 @@
       await window.docx.renderAsync(new Blob([data]), holder, null, {
         className: "docx", inWrapper: true, breakPages: true, ignoreLastRenderedPageBreak: true,
         renderHeaders: true, renderFooters: true, renderFootnotes: true, renderEndnotes: true,
-        renderComments: false, useBase64URL: false, experimental: false
+        renderChanges: true, renderComments: false, useBase64URL: false, experimental: false
       });
       loading.remove();
     } catch (e) {
@@ -612,9 +612,10 @@
     var W = Core.W;
     var runs = node.getElementsByTagNameNS(W, "r");
     for (var i = 0; i < runs.length; i++) {
-      var r = runs[i], anc = r.parentNode, skip = false, inserted = false;
+      var r = runs[i], anc = r.parentNode, skip = false, inserted = false, deleted = false;
       while (anc && anc !== node) {
-        if (anc.namespaceURI === W && (anc.localName === "del" || anc.localName === "moveFrom" || anc.localName === "p" || anc.localName === "r")) { skip = true; break; }
+        if (anc.namespaceURI === W && (anc.localName === "moveFrom" || anc.localName === "p" || anc.localName === "r")) { skip = true; break; }
+        if (anc.namespaceURI === W && anc.localName === "del") deleted = true;
         if (anc.namespaceURI === W && (anc.localName === "ins" || anc.localName === "moveTo")) inserted = true;
         anc = anc.parentNode;
       }
@@ -622,7 +623,7 @@
       var text = "";
       for (var c = r.firstChild; c; c = c.nextSibling) {
         if (c.nodeType !== 1 || c.namespaceURI !== W) continue;
-        if (c.localName === "t") text += c.textContent;
+        if (c.localName === "t" || c.localName === "delText") text += c.textContent;
         else if (c.localName === "tab" || c.localName === "ptab") text += "\t";
         else if (c.localName === "br" || c.localName === "cr") text += "\n";
         else if (c.localName === "noBreakHyphen") text += "-";
@@ -633,7 +634,7 @@
         var h = firstChildW(rPr, "highlight"); if (h) hv = h.getAttributeNS(W, "val") || h.getAttribute("w:val");
         bold = !!firstChildW(rPr, "b"); italic = !!firstChildW(rPr, "i");
       }
-      var span = el(inserted ? "ins" : "span", { text: text });
+      var span = el(deleted ? "del" : inserted ? "ins" : "span", { text: text });
       if (hv && HEX_BY_VAL[hv]) { span.style.background = HEX_BY_VAL[hv]; if (DARK_VALS[hv]) span.style.color = "#fff"; }
       if (bold) span.style.fontWeight = "700";
       if (italic) span.style.fontStyle = "italic";

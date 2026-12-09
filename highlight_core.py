@@ -292,8 +292,9 @@ _W_R = qn('w:r')
 _W_T = qn('w:t')
 _W_RPR = qn('w:rPr')
 _TEXT_TAGS = {qn('w:t'), qn('w:tab'), qn('w:br'), qn('w:cr'), qn('w:noBreakHyphen'), qn('w:ptab')}
-# 这些容器里的文字是"已删除"的修订内容，不参与匹配、也不加颜色
-_SKIP_ANCESTORS = {qn('w:del'), qn('w:moveFrom')}
+_W_DEL = qn('w:del')
+_W_DEL_TEXT = qn('w:delText')
+_W_MOVE_FROM = qn('w:moveFrom')
 _XML_SPACE = '{http://www.w3.org/XML/1998/namespace}space'
 _W_RPR_CHANGE = qn('w:rPrChange')
 
@@ -309,20 +310,27 @@ def _set_highlight(r, color):
             rpr.append(change)
 
 
-def _visible_runs(p):
-    """段落里所有可见的 w:r（包括修订插入 w:ins、超链接、域结果里的文字；不包括已删除文字和文本框里的段落）。"""
-    result = []
+def _run_groups(p):
+    """正文和插入一起匹配，每段删除记录独立匹配。"""
+    groups = {}
     for r in p.iter(_W_R):
         node = r.getparent()
-        ok = True
+        group = p
         while node is not None and node is not p:
-            if node.tag in _SKIP_ANCESTORS or node.tag == _W_P or node.tag == _W_R:
-                ok = False
+            if node.tag in (_W_MOVE_FROM, _W_P, _W_R):
                 break
+            if node.tag == _W_DEL:
+                group = node
             node = node.getparent()
-        if ok and node is p:
-            result.append(r)
-    return result
+        if node is p:
+            groups.setdefault(group, []).append(r)
+    return groups.values()
+
+
+def _item_text(child):
+    if child.tag == _W_DEL_TEXT:
+        return child.text or ""
+    return str(child) if child.tag in _TEXT_TAGS else ""
 
 
 def _run_items(r):
@@ -331,20 +339,17 @@ def _run_items(r):
     for child in r:
         if child.tag == _W_RPR:
             continue
-        if child.tag in _TEXT_TAGS:
-            items.append((child, len(str(child))))
-        else:
-            items.append((child, 0))
+        items.append((child, len(_item_text(child))))
     return items
 
 
 def _run_text(r):
-    return "".join(str(c) for c in r if c.tag in _TEXT_TAGS)
+    return "".join(_item_text(c) for c in r)
 
 
 def _split_run(r, run_colors):
     """
-    按颜色把一个 w:r 拆成多个 w:r。所有子元素原样复制（只有 w:t 会按字截开），
+    按颜色把一个 w:r 拆成多个 w:r。所有子元素原样复制（只有 w:t 和 w:delText 会按字截开），
     原有格式 rPr 原样复制，只在需要高亮的片段上设置高亮颜色。
     """
     items = _run_items(r)
@@ -382,7 +387,7 @@ def _split_run(r, run_colors):
         if length == 0:
             new_runs[seg_index_at(pos)].append(deepcopy(child))
             continue
-        if child.tag == _W_T:
+        if child.tag in (_W_T, _W_DEL_TEXT):
             text = child.text or ""
             k = seg_index_at(pos)
             while text:
@@ -412,10 +417,10 @@ def _split_run(r, run_colors):
 
 def highlight_paragraph(paragraph, matcher):
     """高亮一个段落，返回高亮片段数。只给文字加颜色，不改动其他任何内容。"""
-    p = paragraph._p
-    runs = _visible_runs(p)
-    if not runs:
-        return 0
+    return sum(_highlight_runs(runs, matcher) for runs in _run_groups(paragraph._p))
+
+
+def _highlight_runs(runs, matcher):
     texts = [_run_text(r) for r in runs]
     colors = matcher.char_colors("".join(texts))
     if colors is None:
