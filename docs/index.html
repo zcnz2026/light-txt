@@ -12,7 +12,6 @@
 <body>
 <header class="topbar">
   <div class="brand">
-    <span class="brand-mark" aria-hidden="true"></span>
     <span class="brand-name">Word 关键词高亮</span>
   </div>
   <div class="privacy" title="使用 JavaScript 在本机处理，不联网上传任何内容">🔒 文档只在你的浏览器里处理，不会上传</div>
@@ -41,26 +40,29 @@
     <div class="rbtns">
       <button class="rbtn" id="btnImport" type="button"><span class="ico">📥</span><span>导入</span></button>
       <button class="rbtn" id="btnExport" type="button"><span class="ico">📤</span><span>导出</span></button>
-      <button class="rbtn" id="btnTogglePanel" type="button" aria-expanded="true"><span class="ico" id="toggleIco">▴</span><span id="toggleText">收起关键词</span></button>
+      <button class="rbtn" id="btnTogglePanel" type="button" aria-controls="kwPanel" aria-expanded="true"><span class="ico" id="toggleIco">▴</span><span id="toggleText">收起关键词</span></button>
     </div>
     <div class="rlabel">关键词</div>
   </div>
   <div class="rgroup grow">
     <div class="status-box">
-      <div id="statusText" class="status-text">请先打开 Word 文档（.docx），并在下方输入关键词。</div>
+      <div id="statusText" class="status-text">请先打开 Word 文档（.docx），并在关键词面板输入关键词。</div>
       <div class="progress"><div id="progressBar" class="progress-bar"></div></div>
     </div>
     <div class="rlabel">状态</div>
   </div>
 </section>
 
-<!-- 关键词面板 -->
+<main class="workspace">
+<div class="sidebar">
 <section class="kwpanel" id="kwPanel" aria-label="关键词设置">
+  <h2 class="kwtitle">关键词设置</h2>
   <div class="kwtabs" role="tablist">
     <button class="kwtab" role="tab" data-tab="special" type="button">① 特殊关键词 <small>全词匹配</small></button>
     <button class="kwtab active" role="tab" data-tab="highlight" type="button">② 高亮关键词 <small>包含匹配</small></button>
     <button class="kwtab" role="tab" data-tab="exclude" type="button">③ 排除关键词 <small>不标记</small></button>
-    <div class="kwtab-spacer"></div>
+  </div>
+  <div class="kwactions">
     <span class="kwhint" id="kwHint"></span>
     <button class="small-btn" id="btnAddGroup" type="button">＋ 添加颜色分组</button>
   </div>
@@ -74,13 +76,13 @@
   </div>
 </section>
 
-<!-- 文件列表 + 预览 -->
-<main class="workspace">
+
   <aside class="files" aria-label="文件列表">
     <div class="files-head"><span>文件</span><span id="fileCount" class="muted">0 个</span></div>
     <ul id="fileList" class="file-list"></ul>
     <div id="dropHint" class="drop-hint">把 .docx 文件或文件夹<br>拖到这里</div>
   </aside>
+</div>
   <section class="preview" aria-label="文档预览">
     <div class="preview-head">
       <div class="preview-title" id="previewTitle">预览</div>

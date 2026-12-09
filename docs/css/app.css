@@ -22,7 +22,6 @@ button { font: inherit; color: inherit; }
 /* 顶部标题栏 */
 .topbar { display: flex; align-items: center; gap: 16px; height: 40px; padding: 0 14px; background: var(--accent); color: #fff; flex: none; }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
-.brand-mark { width: 18px; height: 18px; border-radius: 3px; background: linear-gradient(135deg, #ffff00 0 33%, #00ff00 33% 66%, #ff00ff 66%); box-shadow: 0 0 0 2px rgba(255,255,255,.6); }
 .privacy { font-size: 12px; opacity: .92; margin-left: auto; }
 .link-btn { background: none; border: 1px solid rgba(255,255,255,.55); color: #fff; border-radius: 4px; padding: 3px 10px; cursor: pointer; }
 .link-btn:hover { background: rgba(255,255,255,.15); }
@@ -55,13 +54,13 @@ button { font: inherit; color: inherit; }
 .kwtab small { color: var(--muted); margin-left: 4px; }
 .kwtab.active { background: #fafafa; border-color: var(--line); font-weight: 700; color: var(--accent); }
 .kwtab:hover:not(.active) { background: #eee; }
-.kwtab-spacer { flex: 1; }
+
 .kwhint { color: var(--muted); font-size: 12px; margin-right: 8px; }
 .small-btn { border: 1px solid #b9c8de; background: #fff; color: var(--accent); border-radius: 4px; padding: 4px 10px; cursor: pointer; margin-bottom: 4px; }
 .small-btn:hover { background: var(--hover); }
 .kwbody { padding: 10px 12px 12px; }
-.groups { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
-.group { flex: 0 0 236px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); display: flex; flex-direction: column; }
+.groups { display: flex; flex-direction: column; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+.group { flex: none; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); display: flex; flex-direction: column; }
 .group-head { display: flex; align-items: center; gap: 6px; padding: 6px; border-bottom: 1px solid #eee; }
 .color-btn { display: inline-flex; align-items: center; gap: 3px; border: 1px solid #c8c8c8; background: #fff; border-radius: 4px; padding: 3px 4px; cursor: pointer; }
 .color-btn:hover { background: var(--hover); }
@@ -88,7 +87,7 @@ button { font: inherit; color: inherit; }
 
 /* 文件列表 + 预览 */
 .workspace { flex: 1; display: flex; min-height: 0; }
-.files { width: 270px; flex: none; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+.files { flex: 1; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
 .files.dragover { background: #eef4fc; outline: 2px dashed var(--accent); outline-offset: -6px; }
 .files-head { display: flex; justify-content: space-between; padding: 8px 12px; font-weight: 700; border-bottom: 1px solid #eee; }
 .muted { color: var(--muted); font-weight: 400; }
@@ -142,6 +141,23 @@ button { font: inherit; color: inherit; }
 .modal-actions .rbtn { height: auto; min-width: 0; padding: 6px 16px; }
 
 @media (max-width: 760px) {
-  .files { width: 190px; }
+
   .privacy { display: none; }
+}
+
+.sidebar { width: clamp(280px, 26vw, 350px); display: flex; flex-direction: column; border-right: 1px solid var(--line); }
+.sidebar .files { border-right: 0; }
+.kwpanel { display: flex; flex-direction: column; max-height: 72%; min-height: 0; }
+.kwtitle { margin: 0; padding: 12px 12px 4px; font-size: 15px; }
+.kwtabs { align-items: stretch; }
+.kwtab { flex: 1; padding: 6px 2px; }
+.kwtab small { display: block; margin: 2px 0 0; font-weight: normal; }
+.kwactions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px; padding: 10px 12px 0; }
+.kwbody { overflow: auto; min-height: 0; }
+@media (max-width: 640px) {
+  .workspace { flex-direction: column; overflow: auto; }
+  .sidebar { width: 100%; flex: none; }
+  .kwpanel { max-height: 40vh; }
+  .files { flex: none; max-height: 18vh; }
+  .preview { min-height: 60vh; }
 }
